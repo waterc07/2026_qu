@@ -12,6 +12,7 @@
  */
 /* Includes ------------------------------------------------------------------*/
 #include "crt_gimbal.hpp"
+#include "para_gimbal.hpp"
 #include "tsk_isr.hpp"
 #include "drv_misc.h"
 #include <math.h>
@@ -42,6 +43,7 @@ Gimbal::Gimbal(MotorGM6020 *yawMotor, MotorDM4310 *pitchMotor, MotorM2006 *ramme
       m_gimbalTargetSpeed(0),
       m_chassisTargetSpeed(0),
       m_rammerState(false), m_frictionState(false),
+        m_singleShotState(false), m_singleShotTargetRevolutions(0.0f), m_lastScrollWheel(0.0f),
       m_remoteControl(),
       m_isInitComplete(false) {}
 
@@ -102,27 +104,27 @@ void Gimbal::receiveRemoteControlDataFromISR(const uint8_t *rxData)
 void Gimbal::modeSelect()
 {
     m_remoteControl.updateEvent();
-    if (!m_remoteControl.isDr16RemoteControlConnected()) {
+    if (!m_remoteControl.isConnected()) {
         m_gimbalMode  = GIMBAL_NO_FORCE;
         m_chassisMode = CHASSIS_NO_FORCE;
         return;
     }
 
     switch (m_remoteControl.getRightSwitchStatus()) {
-        case Dr16RemoteControl::SWITCH_DOWN:
+        case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_DOWN:
             m_gimbalMode  = GIMBAL_NO_FORCE;
             m_chassisMode = CHASSIS_NO_FORCE;
-            if (m_remoteControl.getLeftSwitchEvent() == Dr16RemoteControl::SWITCH_TOGGLE_MIDDLE_UP) {
+            if (m_remoteControl.getLeftSwitchEvent() == Dr16RemoteControl::SwitchEvent3Pos::SWITCH_TOGGLE_MIDDLE_UP) {
                 m_gimbalMode = CALIBRATION;
             }
             break;
 
-        case Dr16RemoteControl::SWITCH_MIDDLE:
+        case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_MIDDLE:
             m_gimbalMode  = MANUAL_CONTROL;
             m_chassisMode = FOLLOW_GIMBAL;
             break;
 
-        case Dr16RemoteControl::SWITCH_UP:
+        case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_UP:
             m_gimbalMode  = AUTO_CONTROL;
             m_chassisMode = NO_FOLLOW;
             break;
@@ -170,14 +172,29 @@ void Gimbal::shootPlan()
 {
     switch (m_gimbalMode) {
         case MANUAL_CONTROL:
-            if (m_remoteControl.getLeftSwitchEvent() == Dr16RemoteControl::SWITCH_TOGGLE_MIDDLE_UP) {
+            if (m_remoteControl.getLeftSwitchEvent() == Dr16RemoteControl::SwitchEvent3Pos::SWITCH_TOGGLE_MIDDLE_UP) {
                 m_frictionState = !m_frictionState;
             }
 
-            if ((m_remoteControl.getLeftSwitchStatus() == Dr16RemoteControl::SWITCH_DOWN) && m_frictionState && (m_leftShooterHeat < 350)) {
+            //连发
+            if ((m_remoteControl.getLeftSwitchStatus() == Dr16RemoteControl::SwitchStatus3Pos::SWITCH_DOWN) && m_frictionState && (m_leftShooterHeat < 350)) {
                 m_rammerState = true;
             } else {
                 m_rammerState = false;
+            }
+
+            //单发
+            {
+                fp32 currentScrollWheel = m_remoteControl.getScrollWheel();
+                if (m_remoteControl.getLeftSwitchStatus() == Dr16RemoteControl::SwitchStatus3Pos::SWITCH_DOWN && m_frictionState) {
+                   if(fabs(currentScrollWheel)>0.5f && fabs(m_lastScrollWheel)<=0.5f){
+                    if(!m_singleShotState){
+                       m_singleShotState = true;
+                       m_singleShotTargetRevolutions = SINGLE_SHOT_TARGET(m_rammerMotor->getCurrentRevolutions());
+                   }
+                   }
+                }
+                m_lastScrollWheel = currentScrollWheel;
             }
             break;
 
@@ -246,6 +263,7 @@ void Gimbal::shootControl()
     if (m_gimbalMode == GIMBAL_NO_FORCE) {
         m_rammerState   = false;
         m_frictionState = false;
+        m_singleShotState = false;
         m_frictionRightMotor->openloopControl(0.0f);
         m_frictionLeftMotor->openloopControl(0.0f);
         m_rammerMotor->openloopControl(0.0f);
@@ -263,6 +281,16 @@ void Gimbal::shootControl()
     if (m_rammerState) {
         m_rammerMotor->angularVelocityClosedloopControl(RAMMER_TARGET_ANGULAR_VELOCITY);
         rammerStuckControl();
+        m_singleShotState = false;
+
+    } else if (m_singleShotState) {
+        if (fabs(m_rammerMotor->getCurrentRevolutions() - m_singleShotTargetRevolutions) < 0.1f) {
+            m_singleShotState = false;
+            m_rammerMotor->angularVelocityClosedloopControl(0.0f);
+        } else {
+            m_rammerMotor->revolutionsClosedloopControl(m_singleShotTargetRevolutions);
+            rammerStuckControl();
+        }
     } else {
         m_rammerMotor->angularVelocityClosedloopControl(0.0f);
     }
