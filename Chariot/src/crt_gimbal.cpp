@@ -43,7 +43,7 @@ Gimbal::Gimbal(MotorGM6020 *yawMotor, MotorDM4310 *pitchMotor, MotorM2006 *ramme
       m_gimbalTargetSpeed(0),
       //   m_chassisTargetSpeed(0),
       m_rammerState(false), m_frictionState(false),
-      m_singleShotState(false), m_singleShotTargetRevolutions(0.0f), m_lastScrollWheel(0.0f),
+        m_singleShotState(false), m_singleShotTargetRevolutions(0.0f), m_lastScrollWheel(0.0f),
       m_remoteControl(),
       m_isInitComplete(false) {}
 
@@ -107,12 +107,14 @@ void Gimbal::modeSelect()
     if (!m_remoteControl.isConnected()) {
         m_gimbalMode  = GIMBAL_NO_FORCE;
         m_chassisMode = CHASSIS_NO_FORCE;
+        m_chassisMode = CHASSIS_NO_FORCE;
         return;
     }
 
     switch (m_remoteControl.getRightSwitchStatus()) {
         case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_DOWN:
             m_gimbalMode  = GIMBAL_NO_FORCE;
+            m_chassisMode = CHASSIS_NO_FORCE;
             m_chassisMode = CHASSIS_NO_FORCE;
             if (m_remoteControl.getLeftSwitchEvent() == Dr16RemoteControl::SwitchEvent3Pos::SWITCH_TOGGLE_MIDDLE_UP) {
                 m_gimbalMode = CALIBRATION;
@@ -122,10 +124,12 @@ void Gimbal::modeSelect()
         case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_MIDDLE:
             m_gimbalMode  = MANUAL_CONTROL;
             m_chassisMode = FOLLOW_GIMBAL;
+            m_chassisMode = FOLLOW_GIMBAL;
             break;
 
         case Dr16RemoteControl::SwitchStatus3Pos::SWITCH_UP:
             m_gimbalMode  = AUTO_CONTROL;
+            m_chassisMode = NO_FOLLOW;
             m_chassisMode = NO_FOLLOW;
             break;
 
