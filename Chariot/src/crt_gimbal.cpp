@@ -275,21 +275,19 @@ void Gimbal::shootControl()
     }
 
     if (m_frictionState) {
-        m_frictionLeftMotor->angularVelocityClosedloopControl(FRICTION_TARGET_ANGULAR_VELOCITY);
-        m_frictionRightMotor->angularVelocityClosedloopControl(-FRICTION_TARGET_ANGULAR_VELOCITY);
+        m_frictionLeftMotor->angularVelocityClosedloopControl(-FRICTION_TARGET_ANGULAR_VELOCITY);
+        m_frictionRightMotor->angularVelocityClosedloopControl(FRICTION_TARGET_ANGULAR_VELOCITY);
+    } else { 
+        m_frictionLeftMotor->angularVelocityClosedloopControl(0.0f);
+        m_frictionRightMotor->angularVelocityClosedloopControl(0.0f);
     }
-    // else {
-    //    m_frictionLeftMotor->angularVelocityClosedloopControl(0.0f);
-    //    m_frictionRightMotor->angularVelocityClosedloopControl(0.0f);
-    //}
 
     if (m_rammerState) {
         m_rammerMotor->angularVelocityClosedloopControl(RAMMER_TARGET_ANGULAR_VELOCITY);
         rammerStuckControl();
         m_singleShotState = false;
-
     } else if (m_singleShotState) {
-        if (fabs(m_rammerMotor->getCurrentRevolutions() - m_singleShotTargetRevolutions) < 0.1f) {
+        if (m_rammerMotor->getCurrentRevolutions() >= m_singleShotTargetRevolutions) {
             m_singleShotState = false;
             m_rammerMotor->angularVelocityClosedloopControl(0.0f);
         } else {
@@ -297,7 +295,7 @@ void Gimbal::shootControl()
             rammerStuckControl();
         }
     } else {
-        m_rammerMotor->angularVelocityClosedloopControl(0.0f);
+        m_rammerMotor->angularVelocityClosedloopControl(0.0f);      
     }
 }
 
@@ -368,32 +366,8 @@ void Gimbal::transmitGimbalMotorData()
     HAL_CAN_AddTxMessage(&hcan1, m_frictionLeftMotor->getMotorControlHeader(), (*m_frictionLeftMotor + *m_frictionRightMotor).getMotorControlData(), NULL);
 }
 
-// void Gimbal::transmitChassisData()
-// {
-//     CAN_TxHeaderTypeDef header;
-//     uint8_t txData[8];
-//     uint16_t tempX, tempY, tempZ;
-//     header.DLC   = 8;
-//     header.IDE   = CAN_ID_STD;
-//     header.RTR   = CAN_RTR_DATA;
-//     header.StdId = GIMBAL_TO_CHASSIS_CAN_ID;
-//     tempX        = GSRLMath::convertFloatToUint(m_chassisTargetSpeed.x, -1.0f, 1.0f, 16);
-//     tempY        = GSRLMath::convertFloatToUint(m_chassisTargetSpeed.y, -1.0f, 1.0f, 16);
-//     tempZ        = GSRLMath::convertFloatToUint(m_chassisTargetSpeed.z, -1.0f, 1.0f, 16);
-//     txData[0]    = (tempX >> 8);
-//     txData[1]    = tempX;
-//     txData[2]    = (tempY >> 8);
-//     txData[3]    = tempY;
-//     txData[4]    = (tempZ >> 8);
-//     txData[5]    = tempZ;
-//     txData[6]    = 0;
-//     txData[7]    = 0;
-//     HAL_CAN_AddTxMessage(&hcan2, &header, txData, NULL);
-// }
-
 inline void Gimbal::setPitchAngle(const fp32 &targetAngle)
 {
-    // 限制俯仰角度
     if (targetAngle > PITCH_UPPER_LIMIT)
         m_pitchTargetAngle = PITCH_UPPER_LIMIT;
     else if (targetAngle < PITCH_LOWER_LIMIT)
