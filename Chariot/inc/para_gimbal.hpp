@@ -39,10 +39,10 @@
 #define YAW_INNER_IOUT_LIMIT          0.0f     // 10000.0f
 #define YAW_INNER_LOWPASS_FILTER_PARA 0.9f     // 0.4f
 // 云台Pitch电机
-#define PITCH_OUTER_KP                  65.0f // 外环
+#define PITCH_OUTER_KP                  50.0f // 外环
 #define PITCH_OUTER_KI                  0.0f
 #define PITCH_OUTER_KD                  0.5f
-#define PITCH_OUTER_OUT_LIMIT           55.0f
+#define PITCH_OUTER_OUT_LIMIT           50.0f
 #define PITCH_OUTER_IOUT_LIMIT          0.0f
 #define PITCH_INNER_KP                  0.55f // 内环
 #define PITCH_INNER_KI                  0.0f
