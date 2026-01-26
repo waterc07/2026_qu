@@ -27,9 +27,9 @@
  *                            PID参数
  ******************************************************************************/
 // 云台Yaw电机 (GM6020)
-#define YAW_OUTER_KP                  13.0f    // 40.0f
+#define YAW_OUTER_KP                  15.0f    // 40.0f
 #define YAW_OUTER_KI                  0.0f     // 0.0f
-#define YAW_OUTER_KD                  0.0f     // 300.0f
+#define YAW_OUTER_KD                  0.05f     // 300.0f
 #define YAW_OUTER_OUT_LIMIT           15.0f    // 15.0f
 #define YAW_OUTER_IOUT_LIMIT          0.0f     // 0.0f
 #define YAW_INNER_KP                  7000.0f  // 7000.0f
@@ -39,10 +39,10 @@
 #define YAW_INNER_IOUT_LIMIT          0.0f     // 10000.0f
 #define YAW_INNER_LOWPASS_FILTER_PARA 0.9f     // 0.4f
 // 云台Pitch电机
-#define PITCH_OUTER_KP                  7.0f // 外环
+#define PITCH_OUTER_KP                  65.0f // 外环
 #define PITCH_OUTER_KI                  0.0f
-#define PITCH_OUTER_KD                  0.0f
-#define PITCH_OUTER_OUT_LIMIT           10.0f
+#define PITCH_OUTER_KD                  0.5f
+#define PITCH_OUTER_OUT_LIMIT           55.0f
 #define PITCH_OUTER_IOUT_LIMIT          0.0f
 #define PITCH_INNER_KP                  0.55f // 内环
 #define PITCH_INNER_KI                  0.0f
@@ -106,8 +106,8 @@
 /******************************************************************************
  *                            发射机构参数
  ******************************************************************************/
-#define FRICTION_TARGET_ANGULAR_VELOCITY     760.0f
-#define RAMMER_TARGET_ANGULAR_VELOCITY       2.6f * MATH_PI//这个拨弹和摩擦速度貌似都有一点快了
+#define FRICTION_TARGET_ANGULAR_VELOCITY     770.0f
+#define RAMMER_TARGET_ANGULAR_VELOCITY       4.0f * MATH_PI
 #define RAMMER_STUCK_TIMEOUT                 1.0f
 #define RAMMER_REVERT_TIME                   2.0f
 #define RAMMER_STUCK_REVERT_ANGULAR_VELOCITY 1.0f * MATH_PI

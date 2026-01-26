@@ -128,8 +128,8 @@ void Gimbal::targetOrientationPlan()
 {
     switch (m_gimbalMode) {
         case MANUAL_CONTROL:
-            setYawAngle(m_yawTargetAngle - rcStickDeadZoneFilter(m_remoteControl.getRightStickX()) * DT7_STICK_YAW_SENSITIVITY*0.6);
-            setPitchAngle(m_pitchTargetAngle - rcStickDeadZoneFilter(m_remoteControl.getRightStickY()) * DT7_STICK_PITCH_SENSITIVITY*0.6);//0.6为遥控器灵敏度精度经检查无法精确到小数点后三位，故再加神秘小常数
+            setYawAngle(m_yawTargetAngle - rcStickDeadZoneFilter(m_remoteControl.getRightStickX()) * DT7_STICK_YAW_SENSITIVITY*0.1);
+            setPitchAngle(m_pitchTargetAngle - rcStickDeadZoneFilter(m_remoteControl.getRightStickY()) * DT7_STICK_PITCH_SENSITIVITY*0.1);//0.6为遥控器灵敏度精度经检查无法精确到小数点后三位，故再加神秘小常数
             break;
 
         case AUTO_CONTROL:
@@ -159,7 +159,7 @@ void Gimbal::shootPlan()
             {
                 fp32 currentScrollWheel = m_remoteControl.getScrollWheel();
                 if (m_remoteControl.getLeftSwitchStatus() == Dr16RemoteControl::SwitchStatus3Pos::SWITCH_DOWN && m_frictionState) {
-                   if(fabs(currentScrollWheel)>0.5f && fabs(m_lastScrollWheel)<=0.5f){
+                   if(fabs(currentScrollWheel)>0.1f && fabs(m_lastScrollWheel)<=0.1f){
                     if(!m_singleShotState){
                        m_singleShotState = true;
                        m_singleShotTargetRevolutions = SINGLE_SHOT_TARGET(m_rammerMotor->getCurrentRevolutions());
